@@ -1,0 +1,12 @@
+// SAMPLE DEVELOPMENT DATA. Names and brands are taken from the Figma catalogue screen.
+// Prices, MRPs, stock and composition are placeholders. Replace them with real catalogue data before launch.
+export const sampleProducts = [
+  { name: 'Glycomet GP 1 Tablet', slug: 'glycomet-gp-1-tablet', brand: 'USV PVT LTD', category: 'diabetes-care', composition: 'Metformin 500mg + Glimepiride 1mg', packSize: 'Strip of 15 tablets', price: 185, mrp: 210, stock: 120, requiresPrescription: true, quickDelivery: true },
+  { name: 'Accu-Chek Instant Blood Glucose Monitoring System', slug: 'accu-chek-instant-bgm', brand: 'ROCHE DIAGNOSTICS', category: 'diabetes-care', composition: 'Blood Glucose Meter + 10 strips', packSize: '1 meter kit', price: 1450, mrp: 1600, stock: 35, requiresPrescription: false, quickDelivery: false },
+  { name: 'Januvia 100mg Tablet', slug: 'januvia-100mg-tablet', brand: 'MSD PHARMACEUTICALS', category: 'diabetes-care', composition: 'Sitagliptin Phosphate 100mg', packSize: 'Strip of 14 tablets', price: 540, mrp: 560, stock: 0, requiresPrescription: true, quickDelivery: false },
+  { name: 'Sugar Free Gold Pellets 500s', slug: 'sugar-free-gold-pellets-500s', brand: 'ZYDUS WELLNESS', category: 'diabetes-care', composition: 'Aspartame Sweetener Pellets', packSize: 'Pack of 500 pellets', price: 149, mrp: 175, stock: 300, requiresPrescription: false, quickDelivery: true },
+  { name: 'Galvus Met 50/500mg', slug: 'galvus-met-50-500mg', brand: 'NOVARTIS INDIA', category: 'diabetes-care', composition: 'Vildagliptin 50mg + Metformin 500mg', packSize: 'Strip of 15 tablets', price: 420, mrp: 480, stock: 60, requiresPrescription: true, quickDelivery: true },
+  { name: 'OneTouch Select Plus Test Strips 50s', slug: 'onetouch-select-plus-strips-50s', brand: 'LIFESCAN MEDICAL', category: 'diabetes-care', composition: 'Self-testing blood glucose strips', packSize: 'Box of 50 strips', price: 1195, mrp: 1350, stock: 18, requiresPrescription: false, quickDelivery: false },
+  { name: 'Volibo 0.3mg Tablet', slug: 'volibo-0-3mg-tablet', brand: 'SUN PHARMA', category: 'diabetes-care', composition: 'Voglibose 0.3mg', packSize: 'Strip of 10 tablets', price: 98, mrp: 115, stock: 90, requiresPrescription: true, quickDelivery: false },
+  { name: 'Diabecon DS Tablets', slug: 'diabecon-ds-tablets', brand: 'HIMALAYA WELLNESS', category: 'diabetes-care', composition: 'Gymnema & Indian Bdellium extracts', packSize: 'Bottle of 60 tablets', price: 255, mrp: 290, stock: 75, requiresPrescription: false, quickDelivery: true },
+];
