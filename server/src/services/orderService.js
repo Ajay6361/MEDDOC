@@ -65,15 +65,21 @@ export async function createOrder(user, { addressId, prescriptionId }) {
   }));
   const totals = computeTotals(lines);
 
-  // Prescription-only medicines need an approved prescription before any order is created.
+  // Each order with prescription medicines needs its own prescription, uploaded for that order.
+  // A prescription that is already attached to an order is refused, even if it belongs to this customer.
+  // Set RX_APPROVAL_BEFORE_ORDER=true to require pharmacist approval before the order can be placed.
   const needsRx = lines.some((l) => l.requiresPrescription);
+  const approvalBeforeOrder = process.env.RX_APPROVAL_BEFORE_ORDER === 'true';
   let prescription = null;
   if (needsRx) {
-    if (!prescriptionId) throw httpError(400, 'Some items need a prescription. Please upload and choose one.');
+    if (!prescriptionId) throw httpError(400, 'Upload a prescription for this order before paying');
     prescription = await Prescription.findOne({ _id: prescriptionId, user: user._id });
-    if (!prescription) throw httpError(400, 'Prescription not found');
+    if (!prescription) throw httpError(400, 'Prescription not found. Please upload it again.');
+    if (prescription.attachedOrder) throw httpError(409, 'This prescription was already used for another order. Please upload a new prescription.');
     if (prescription.status === 'rejected') throw httpError(409, 'This prescription was rejected. Please upload a valid one.');
-    if (prescription.status !== 'approved') throw httpError(409, 'Your prescription is still being reviewed by a pharmacist.');
+    if (approvalBeforeOrder && prescription.status !== 'approved') {
+      throw httpError(409, 'Your prescription is still being reviewed by a pharmacist.');
+    }
   }
 
   // Fails before any stock is touched if payments are not configured.
@@ -82,7 +88,19 @@ export async function createOrder(user, { addressId, prescriptionId }) {
   const orderId = new mongoose.Types.ObjectId();
   await reserveStock(lines, orderId, user._id);
 
+  let claimed = false;
   try {
+    if (prescription) {
+      // Attach the prescription in one atomic step. If another order got it first, this matches nothing.
+      const claim = await Prescription.findOneAndUpdate(
+        { _id: prescription._id, user: user._id, attachedOrder: { $exists: false }, status: { $ne: 'rejected' } },
+        { $set: { attachedOrder: orderId, attachedAt: new Date() } },
+        { new: true }
+      );
+      if (!claim) throw httpError(409, 'This prescription was already used for another order. Please upload a new prescription.');
+      claimed = true;
+    }
+
     const order = await Order.create({
       _id: orderId,
       orderNumber: newOrderNumber(),
@@ -117,6 +135,13 @@ export async function createOrder(user, { addressId, prescriptionId }) {
       },
     };
   } catch (err) {
+    if (claimed) {
+      // The order was not created, so release the prescription for a retry.
+      await Prescription.updateOne(
+        { _id: prescription._id, attachedOrder: orderId },
+        { $unset: { attachedOrder: 1, attachedAt: 1 } }
+      ).catch(() => {});
+    }
     await restoreStock(lines, orderId, user._id, 'release');
     await Order.deleteOne({ _id: orderId }).catch(() => {});
     throw err;

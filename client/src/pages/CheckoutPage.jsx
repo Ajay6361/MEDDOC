@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CreditCard, FileText, ShieldCheck } from 'lucide-react';
 import { useCart } from '../context/CartContext.jsx';
@@ -19,8 +19,9 @@ export default function CheckoutPage() {
   const [addresses, setAddresses] = useState(null);
   const [addressId, setAddressId] = useState('');
   const [newAddr, setNewAddr] = useState(null);
-  const [prescriptions, setPrescriptions] = useState(null);
-  const [prescriptionId, setPrescriptionId] = useState('');
+  // The prescription uploaded for THIS order only. Earlier prescriptions are never listed here.
+  const [rx, setRx] = useState(null);
+  const [rxUploading, setRxUploading] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -33,17 +34,23 @@ export default function CheckoutPage() {
     }).catch((e) => setError(e.message));
   }, []);
 
-  useEffect(() => {
-    if (cart?.hasPrescriptionItems) {
-      prescriptionApi.list().then((list) => {
-        setPrescriptions(list);
-        const approved = list.find((p) => p.status === 'approved');
-        if (approved) setPrescriptionId(approved._id || approved.id);
-      }).catch((e) => setError(e.message));
-    }
-  }, [cart?.hasPrescriptionItems]);
 
-  const approvedRx = useMemo(() => (prescriptions || []).filter((p) => p.status === 'approved'), [prescriptions]);
+  const uploadRx = async (file) => {
+    setError('');
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) return setError('The prescription file is too large. Maximum size is 10 MB.');
+    const form = new FormData();
+    form.append('prescription', file);
+    setRxUploading(true);
+    try {
+      const created = await prescriptionApi.upload(form);
+      setRx({ id: created._id || created.id, name: created.originalName || file.name });
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setRxUploading(false);
+    }
+  };
 
   if (!cart) return <main className="page-container"><StateBox loading message="Preparing checkout..." /></main>;
   if (cart.lines.filter((l) => !l.removed).length === 0) {
@@ -77,12 +84,12 @@ export default function CheckoutPage() {
     setError('');
     setNotice('');
     if (!addressId) return setError('Choose a delivery address');
-    if (cart.hasPrescriptionItems && !prescriptionId) return setError('Choose an approved prescription for your prescription items');
+    if (cart.hasPrescriptionItems && !rx) return setError('Upload a prescription for this order before paying');
     setPlacing(true);
     try {
       const { order, payment } = await orderApi.create({
         addressId,
-        ...(cart.hasPrescriptionItems && { prescriptionId }),
+        ...(cart.hasPrescriptionItems && { prescriptionId: rx.id }),
       });
       await loadRazorpayScript();
       if (!window.Razorpay) throw new Error('Payment window could not load. Check your connection and try again.');
@@ -174,19 +181,20 @@ export default function CheckoutPage() {
 
             {cart.hasPrescriptionItems && (
               <section className="card">
-                <h2><FileText size={18} aria-hidden="true" /> Prescription</h2>
-                <p className="muted">Your cart has prescription medicines. A pharmacist must approve a prescription before we can dispatch them.</p>
-                {prescriptions === null && <StateBox loading message="Loading prescriptions..." />}
-                {prescriptions && approvedRx.length === 0 && (
-                  <div className="alert alert-warn">
-                    No approved prescription yet. <Link to="/prescriptions">Upload one</Link> and wait for pharmacist approval.
+                <h2><FileText size={18} aria-hidden="true" /> Prescription for this order</h2>
+                <p className="muted">Your cart has prescription medicines. Upload a prescription for this order. A pharmacist reviews it before we pack these medicines.</p>
+                {rx ? (
+                  <div className="action-row">
+                    <span className="tag">{rx.name}</span>
+                    <button type="button" className="btn btn--ghost btn--small" onClick={() => setRx(null)}>Remove</button>
                   </div>
+                ) : (
+                  <label className="field">
+                    <span>Choose prescription file (JPG, PNG or PDF, up to 10 MB)</span>
+                    <input type="file" accept="image/jpeg,image/png,application/pdf" disabled={rxUploading} onChange={(e) => uploadRx(e.target.files?.[0])} />
+                  </label>
                 )}
-                {approvedRx.length > 0 && (
-                  <select className="input" value={prescriptionId} onChange={(e) => setPrescriptionId(e.target.value)}>
-                    {approvedRx.map((p) => <option key={p._id} value={p._id}>{p.originalName} · approved {new Date(p.reviewedAt).toLocaleDateString('en-IN')}</option>)}
-                  </select>
-                )}
+                {rxUploading && <StateBox loading message="Uploading prescription..." />}
               </section>
             )}
 

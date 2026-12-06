@@ -90,10 +90,16 @@ export const orderStatusSchema = z.object({
   note: z.string().trim().max(200).optional(),
 });
 
-export const prescriptionReviewSchema = z.object({
-  status: z.enum(['approved', 'rejected']),
-  reviewNote: z.string().trim().min(3).max(500),
-});
+export const prescriptionReviewSchema = z
+  .object({
+    status: z.enum(['approved', 'rejected']),
+    reviewNote: z.string().trim().min(3).max(500),
+    coveredProductIds: z.array(z.string().regex(/^[a-f0-9]{24}$/)).max(50).optional(),
+  })
+  .refine((d) => d.status !== 'approved' || (d.coveredProductIds && d.coveredProductIds.length > 0), {
+    message: 'Choose the medicines this prescription covers before approving',
+    path: ['coveredProductIds'],
+  });
 
 export const refundSchema = z.object({
   amountPaise: z.number().int().positive().optional(),

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { adminApi } from '../../api/endpoints.js';
+import { adminApi, prescriptionApi } from '../../api/endpoints.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { rupees, dateTime, STATUS_LABELS, PAYMENT_LABELS } from '../../utils/format.js';
 import StateBox from '../../components/common/StateBox.jsx';
@@ -129,6 +129,19 @@ export default function OrdersAdminPage() {
                 {selected.items.map((i) => <li key={i.slug}><span>{i.name} × {i.qty}</span><span>{rupees(i.lineTotalPaise)}</span></li>)}
               </ul>
               <p className="small"><strong>Total:</strong> {rupees(selected.totalPaise)}</p>
+              {selected.requiresPrescription && (
+                <section className="rx-panel small">
+                  <strong>Prescription for this order</strong>
+                  {selected.prescription ? (
+                    <>
+                      <p className="small">{selected.prescription.originalName} · {selected.prescription.status} · uploaded {dateTime(selected.prescription.createdAt)}</p>
+                      <a href={prescriptionApi.fileUrl(selected.prescription._id)} target="_blank" rel="noopener noreferrer" className="btn btn--secondary btn--small">Open file</a>
+                    </>
+                  ) : (
+                    <p className="alert alert-warn small">No prescription is linked to this order.</p>
+                  )}
+                </section>
+              )}
               {selected.address && <p className="small">Deliver to: {selected.address.fullName}, {selected.address.line1}, {selected.address.city} {selected.address.postalCode}, {selected.address.phone}</p>}
 
               {NEXT[selected.status]?.length > 0 && (

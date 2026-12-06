@@ -45,7 +45,10 @@ export const listOrders = asyncHandler(async (req, res) => {
 });
 
 export const getOrder = asyncHandler(async (req, res) => {
-  const order = await Order.findById(req.params.id).populate('user', 'name email phone').lean();
+  const order = await Order.findById(req.params.id)
+    .populate('user', 'name email phone')
+    .populate('prescription', 'originalName mimeType status reviewNote reviewedAt createdAt attachedAt')
+    .lean();
   if (!order) throw httpError(404, 'Order not found');
   res.json({ order });
 });
